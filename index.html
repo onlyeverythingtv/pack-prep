@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RICO Pack Prep</title>
-<meta name="claude:search" content="RICO Pack Prep cleans up sample packs before they go on an iPad. Drop in a folder or zip of drum samples and it checks every file, strips out presets, project files and anything that won't play, converts OGG and FLAC to WAV, then builds a tidy zip with the folder structure kept. Purple, black and white with mono type, a companion to the RICO drum machine.">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#9d76f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pack Prep">
+<style>@font-face{font-family:'Space Mono';src:url(SpaceMono-Regular.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}</style>
 <style>
 :root{color-scheme:light;--bg:#9d76f8;--panel:#b195fa;--ink:#0a0a0a;--mute:#2b1a5c;--line:#7e57e0;--acc:#fff;--screen:#0a0a0a}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
@@ -232,7 +235,7 @@ function show(el,pack,res,zip,err){const kept=res.filter(x=>x.r.out),conv=kept.f
  <p class="msg">${err?esc(err):kept.length?'':'Nothing playable in here.'}</p>`;
  el._rows=changes;
  const b=el.querySelector('[data-dl]');if(b)b.onclick=async()=>{const m=el.querySelector('.msg');
-  if(!dl){m.textContent='Downloads aren’t available in this view. Open RICO Pack Prep in claude.ai on your Mac.';return}
+  if(!dl){const u=URL.createObjectURL(zip),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);m.textContent='Saved '+fname+' to Downloads. AirDrop it to the iPad, then in RICO: Samples → Import zip.';return}
   b.disabled=true;try{await dl.save({filename:fname,data:zip});m.textContent='Saved '+fname+'. AirDrop it to the iPad, then in RICO: Samples → Import zip.'}
   catch(e){m.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn’t save the zip ('+(e&&e.code||'error')+').'}b.disabled=false}}
 
@@ -256,5 +259,6 @@ dz.addEventListener('drop',async e=>{const its=[...e.dataTransfer.items].map(i=>
 }
 
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

@@ -1,0 +1,23 @@
+RICO PACK PREP - MAC APP
+
+1. PUT IT ON GITHUB (same as you did for RICO)
+   - On github.com make a new repository called  pack-prep  (Public).
+   - Add file > Upload files. Drag in ALL the files from this zip
+     (not the zip itself). Commit.
+   - Settings > Pages > Branch: main, folder: / (root) > Save.
+   - After a minute it lives at:  https://YOUR-USERNAME.github.io/pack-prep/
+
+2. MAKE IT A MAC APP
+   - Open that link in Safari on your Mac.
+   - File > Add to Dock. Name it Pack Prep.
+   - It now opens from the Dock and Launchpad like any app, with the purple zip
+     icon, and works offline.
+
+3. USE IT
+   - Drop sample pack folders or zips onto it.
+   - Download zip saves  "Pack name - for RICO.zip"  to Downloads.
+   - AirDrop that to the iPad, then in RICO: Samples > Import zip.
+
+UPDATING LATER
+   Upload the new files over the old ones, and change VERSION in sw.js
+   (prep-v1 to prep-v2 and so on) so the app picks up the update.
