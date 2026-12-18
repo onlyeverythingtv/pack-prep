@@ -40,6 +40,7 @@ header p{margin:0;max-width:60ch;color:var(--mute);font-size:14px}
 #drop small{display:block;color:#c9b6ff;font-size:13px;max-width:52ch;margin:0 auto}
 #drop .tr{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #drop .btn{background:var(--acc);color:var(--ink);border-color:var(--acc)}
+.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0;font-size:14px}#saveWhere b{font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .opts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;font-size:14px}
 .opts label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
 .opts input{width:22px;height:22px;accent-color:var(--ink)}
@@ -51,6 +52,10 @@ header p{margin:0;max-width:60ch;color:var(--mute);font-size:14px}
 </section>
 <input type="file" id="dirIn" webkitdirectory multiple hidden>
 <input type="file" id="zipIn" accept=".zip,application/zip" multiple hidden>
+<div class="savebar">
+  <button class="btn" id="saveTo" hidden>Save to…</button>
+  <span id="saveWhere"></span>
+</div>
 <div class="opts">
   <label><input type="checkbox" id="optConv" checked> Convert OGG, FLAC and other risky formats to WAV</label>
   <label><input type="checkbox" id="optZip" checked> Unpack zips found inside packs</label>
@@ -227,25 +232,40 @@ function show(el,pack,res,zip,err){const kept=res.filter(x=>x.r.out),conv=kept.f
  const rows=[...reasons].sort((a,b)=>b[1]-a[1]).map(([w,n])=>({w,n}));if(conv.length)rows.unshift({w:'Converted to WAV',n:conv.length,cv:1});
  const mx=Math.max(1,...rows.map(r=>r.n));
  const changes=[...conv.map(x=>[x.it.path,'→ WAV · '+x.r.why]),...renamed.filter(x=>!x.r.conv).map(x=>[x.it.path,'Renamed to '+x.r.out.split('/').pop()+' (same name as another)']),...drop.filter(x=>!x.r.junk).map(x=>[x.it.path,x.r.drop])];
- const fname=pack.name.replace(/[\\/:*?"<>|]/g,'-')+' - for RICO.zip';
- el.innerHTML=`<div class="ph"><h2>${esc(pack.name)}</h2>${zip?`<button class="btn k" data-dl>Download zip</button>`:''}</div>
+ const fname=pack.name.replace(/[\\/:*?"<>|]/g,'-')+'.zip';
+ el.innerHTML=`<div class="ph"><h2>${esc(pack.name)}</h2>${zip?`<button class="btn" data-dl>Save again</button>`:''}</div>
  <div class="big"><div class="ok"><b>${kept.length.toLocaleString()}</b><span>Samples ready</span></div><div><b>${zip?MB(zip.size):'0 KB'}</b><span>Zip size</span></div><div><b>${drop.length.toLocaleString()}</b><span>Removed</span></div>${pack.unzipped&&pack.unzipped.length?`<div><b>${pack.unzipped.length}</b><span>Inner zips unpacked</span></div>`:''}</div>
  ${rows.length?`<div class="why">${rows.map(r=>`<div class="${r.cv?'cv':''}"><span>${esc(r.w)}</span><span class="t"><i style="width:${(r.n/mx*100).toFixed(1)}%"></i></span><em>${r.n}</em></div>`).join('')}</div>`:''}
  ${changes.length?`<details><summary>See every change (${changes.length})</summary><div class="list">${changes.slice(0,2000).map(([p,w])=>`<div><span>${esc(p)}</span><span>${esc(w)}</span></div>`).join('')}</div></details>`:''}
  ${junk?`<p class="stat">Also cleared ${junk.toLocaleString()} hidden Mac file${junk>1?'s':''} (.DS_Store, __MACOSX).</p>`:''}
  <p class="msg">${err?esc(err):kept.length?'':'Nothing playable in here.'}</p>`;
  el._rows=changes;
- const b=el.querySelector('[data-dl]');if(b)b.onclick=async()=>{const m=el.querySelector('.msg');
-  if(!dl){const u=URL.createObjectURL(zip),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);m.textContent='Saved '+fname+' to Downloads. AirDrop it to the iPad, then in RICO: Samples → Import zip.';return}
-  b.disabled=true;try{await dl.save({filename:fname,data:zip});m.textContent='Saved '+fname+'. AirDrop it to the iPad, then in RICO: Samples → Import zip.'}
-  catch(e){m.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn’t save the zip ('+(e&&e.code||'error')+').'}b.disabled=false}}
+ const b=el.querySelector('[data-dl]'),m=el.querySelector('.msg');
+ if(b){b.onclick=()=>saveZip(zip,fname,m,true);if(!err)saveZip(zip,fname,m,false)}}
 
-let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
-addEventListener('claude:export',e=>e.detail.setRows('#packs',[...document.querySelectorAll('.pack')].flatMap(p=>(p._rows||[]).map(([f,w])=>({Pack:p.querySelector('h2').textContent,File:f,Change:w})))));
+/* ---- saving: a chosen folder where the browser allows it (Chrome), else the browser's download folder (Safari) ---- */
+const canPick='showDirectoryPicker' in window;let dirH=null;
+const HDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('ricozip',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const hGet=async()=>{try{const db=await HDB();return await new Promise(ok=>{const q=db.transaction('h').objectStore('h').get('dir');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
+const hPut=async v=>{try{const db=await HDB();db.transaction('h','readwrite').objectStore('h').put(v,'dir')}catch(e){}};
+function whereUI(){const w=$('saveWhere');if(canPick){$('saveTo').hidden=false;$('saveTo').textContent=dirH?'Change folder':'Save to…';$('saveTo').classList.toggle('k',!dirH);
+  w.innerHTML=dirH?'Finished zips save to <b>'+esc(dirH.name)+'</b>':'Pick a folder and finished zips save straight into it.'}
+ else w.textContent='Finished zips download automatically to Safari’s download folder (Safari › Settings › General › File download location).'}
+async function allowed(ask){if(!dirH)return false;try{const o={mode:'readwrite'};if(await dirH.queryPermission(o)==='granted')return true;return ask?(await dirH.requestPermission(o))==='granted':false}catch(e){return false}}
+async function saveZip(zip,fname,m,click){
+ if(canPick){if(!dirH&&click){try{dirH=await showDirectoryPicker({id:'ricozip',mode:'readwrite'});hPut(dirH);whereUI()}catch(e){return}}
+  if(dirH&&await allowed(click)){try{const fh=await dirH.getFileHandle(fname,{create:true}),w=await fh.createWritable();await w.write(zip);await w.close();m.textContent='Saved '+fname+' to '+dirH.name+'.';return}catch(e){m.textContent='Couldn’t save to '+dirH.name+'. Press Save again.';return}}
+  if(dirH){m.textContent='Press Save again to let rico.zip use '+dirH.name+'.';return}}
+ const u=URL.createObjectURL(zip),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ m.textContent='Saved '+fname+' to your download folder.'+(canPick?' Press Save to… to pick a folder instead.':'')}
+$('saveTo').onclick=async()=>{try{dirH=await showDirectoryPicker({id:'ricozip',mode:'readwrite'});hPut(dirH);whereUI()}catch(e){}};
+(async()=>{if(canPick)dirH=await hGet();whereUI()})();
+// ask for folder access while the person is acting (a click or drop), so auto-saves can go through
+const warm=()=>{if(canPick&&dirH)allowed(true)};
 
 /* ---- inputs ---- */
 let queue=Promise.resolve();const go=packs=>packs.forEach(p=>queue=queue.then(()=>run(p)).catch(()=>{}));
-$('pickDir').onclick=()=>$('dirIn').click();$('pickZip').onclick=()=>$('zipIn').click();
+$('pickDir').onclick=()=>{warm();$('dirIn').click()};$('pickZip').onclick=()=>{warm();$('zipIn').click()};
 $('dirIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)go(fromFiles(f))};
 $('zipIn').onchange=async e=>{const f=[...e.target.files];e.target.value='';for(const z of f){try{go([await fromZip(z)])}catch(x){badPack(z.name)}}};
 function badPack(n){const el=document.createElement('article');el.className='pack';el.innerHTML=`<div class="ph"><h2>${esc(n)}</h2></div><p class="msg">That isn’t a zip rico.zip can open.</p>`;$('packs').prepend(el)}
@@ -253,7 +273,7 @@ const dz=$('drop');
 ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();if(t=='dragleave'&&dz.contains(e.relatedTarget))return;dz.classList.remove('over')}));
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{if(!dz.contains(e.target))e.preventDefault()});
-dz.addEventListener('drop',async e=>{const its=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),loose=[];
+dz.addEventListener('drop',async e=>{warm();const its=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),loose=[];
  for(const en of its){if(en.isDirectory){const out=[];await walk(en,'',out);go([{name:en.name,items:out.map(x=>({...x,path:x.path.slice(en.name.length+1)}))}])}
   else{const f=await new Promise(ok=>en.file(ok));if(/\.zip$/i.test(f.name)){try{go([await fromZip(f)])}catch(x){badPack(f.name)}}else loose.push({path:f.name,size:f.size,blob:async()=>f})}}
  if(loose.length)go([{name:'Samples',items:loose}])});

@@ -15,7 +15,9 @@ RICO.ZIP - MAC APP
 
 3. USE IT
    - Drop sample pack folders or zips onto it.
-   - Download zip saves  "Pack name - for RICO.zip"  to Downloads.
+   - Each finished pack saves as  "Pack name.zip"  automatically.
+     Chrome: press Save to… once to pick the folder.
+     Safari: set the folder in Safari > Settings > General > File download location.
    - AirDrop that to the iPad, then in RICO: Samples > Import zip.
 
 UPDATING LATER

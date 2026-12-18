@@ -1,5 +1,5 @@
 // rico.zip offline cache. When you upload a new version, change VERSION so the app updates.
-const VERSION = 'prep-v3';
+const VERSION = 'prep-v4';
 const ASSETS = ['./','index.html','manifest.webmanifest','SpaceMono-Regular.woff2','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-1024.png','icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
