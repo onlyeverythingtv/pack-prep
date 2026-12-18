@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RICO Pack Prep</title>
+<meta name="claude:search" content="RICO Pack Prep cleans up sample packs before they go on an iPad. Drop in a folder or zip of drum samples and it checks every file, strips out presets, project files and anything that won't play, converts OGG and FLAC to WAV, then builds a tidy zip with the folder structure kept. Purple, black and white with mono type, a companion to the RICO drum machine.">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#9d76f8;--panel:#b195fa;--ink:#0a0a0a;--mute:#2b1a5c;--line:#7e57e0;--acc:#fff;--screen:#0a0a0a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Space Mono',ui-monospace,Menlo,monospace;text-transform:uppercase;overflow-x:clip}
+button,input,select{font:inherit;text-transform:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+.btn{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-size:15px;cursor:pointer}
+.btn:focus-visible,label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.btn.k{background:var(--acc);border-color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:16px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:400}
+header p{margin:0;max-width:60ch;color:var(--mute);font-size:14px}
+#drop{display:grid;place-items:center;text-align:center;gap:14px;min-height:min(46vh,380px);padding:28px 18px;border-radius:20px;background:var(--screen);color:var(--acc);border:2px dashed transparent;transition:border-color .15s,background .15s}
+#drop.over{border-color:var(--acc);background:#1d1336}
+#drop b{font-weight:400;font-size:clamp(20px,3.4vw,30px);line-height:1.15;display:block}
+#drop small{display:block;color:#c9b6ff;font-size:13px;max-width:52ch;margin:0 auto}
+#drop .tr{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#drop .btn{background:var(--acc);color:var(--ink);border-color:var(--acc)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;font-size:14px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.opts input{width:22px;height:22px;accent-color:var(--ink)}
+.note{font-size:12px;color:var(--mute);margin:0}
+</style>
+<section id="drop" aria-label="Drop sample packs here">
+  <div><b>Drop sample pack folders or zips here</b><small>Several at once is fine. Each one comes out as its own zip, with its folders kept.</small></div>
+  <div class="tr"><button class="btn" id="pickDir">Choose folder</button><button class="btn" id="pickZip">Choose zip</button></div>
+</section>
+<input type="file" id="dirIn" webkitdirectory multiple hidden>
+<input type="file" id="zipIn" accept=".zip,application/zip" multiple hidden>
+<div class="opts">
+  <label><input type="checkbox" id="optConv" checked> Convert OGG, FLAC and other risky formats to WAV</label>
+  <label><input type="checkbox" id="optZip" checked> Unpack zips found inside packs</label>
+</div>
+
+<style>
+#packs{display:grid;gap:16px;margin-top:22px}
+.pack{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.ph{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.ph h2{margin:0;font-weight:400;font-size:20px;overflow-wrap:anywhere}
+.bar{height:10px;border-radius:6px;background:#8b66ec;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.stat{font-size:13px;color:var(--mute)}
+.big{display:flex;flex-wrap:wrap;gap:6px 26px}
+.big div{display:grid}.big b{font-weight:400;font-size:clamp(26px,4vw,36px);line-height:1.1}.big span{font-size:12px;color:var(--mute)}
+.big .ok b{color:var(--ink)}
+.why{display:grid;gap:6px}
+.why div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:13px}
+.why .t{height:12px;border-radius:6px;background:#8b66ec}.why .t i{display:block;height:100%;border-radius:6px;background:var(--ink)}
+.why div.cv .t i{background:var(--acc)}
+.why em{font-style:normal;text-align:right}
+details{font-size:13px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.list{max-height:340px;overflow:auto;border-radius:10px;background:var(--bg);padding:6px 10px;display:grid;gap:2px}
+.list div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:3px 0;border-bottom:1px solid var(--line);text-transform:none}
+.list div span:last-child{color:var(--mute);text-transform:uppercase;font-size:11px}
+.msg{font-size:13px;margin:0}.msg:empty{display:none}
+@media(max-width:600px){.why div{grid-template-columns:minmax(0,1fr) 3em}.why .t{grid-column:1/-1;grid-row:2}}
+</style>
+<section id="packs" aria-live="polite"></section>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MB=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(n>=1e8?0:1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+const LIMIT=150e6;
+const AUD=/\.(wav|wave|aif|aiff|aifc|mp3|m4a|aac|mp4|flac|ogg|oga|opus|caf|webm|wma)$/i;
+const RISKY=/\.(flac|ogg|oga|opus|caf|webm|wma)$/i;
+const isJunk=p=>/(^|\/)(__MACOSX|\.)/.test(p)||/(^|\/)(Thumbs\.db|desktop\.ini)$/i.test(p);
+
+/* ---- RICO's own AIFF reader, so results match what RICO can load ---- */
+function readAiff(ab){const v=new DataView(ab),tag=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+ if(ab.byteLength<12||tag(0)!=='FORM'||!/^AIF[FC]$/.test(tag(8)))return null;const aifc=tag(8)=='AIFC';let p=12,ch=0,nf=0,bits=0,sr=0,comp='NONE',ss=-1;
+ while(p+8<=ab.byteLength){const id=tag(p),sz=v.getUint32(p+4);
+  if(id=='COMM'){ch=v.getInt16(p+8);nf=v.getUint32(p+10);bits=v.getInt16(p+14);const ex=(v.getUint16(p+16)&0x7fff)-16383,hi=v.getUint32(p+18),lo=v.getUint32(p+22);sr=hi*Math.pow(2,ex-31)+lo*Math.pow(2,ex-63);if(aifc)comp=tag(p+26)}
+  else if(id=='SSND')ss=p+16+v.getUint32(p+8);
+  p+=8+sz+(sz&1)}
+ if(ss<0||!ch||!nf||!sr)return null;comp=comp.toLowerCase();const le=comp=='sowt',fl=comp=='fl32'||comp=='fl64';if(!(comp=='none'||comp=='twos'||le||fl))return null;
+ const by=fl?(comp=='fl64'?8:4):Math.ceil(bits/8);nf=Math.min(nf,Math.floor((ab.byteLength-ss)/(by*ch)));
+ const buf=new AudioBuffer({length:Math.max(1,nf),numberOfChannels:ch,sampleRate:Math.round(sr)}),out=[];for(let c=0;c<ch;c++)out.push(buf.getChannelData(c));
+ const sc=1/Math.pow(2,by*8-1);let o=ss;
+ for(let i=0;i<nf;i++)for(let c=0;c<ch;c++){let x;
+  if(fl)x=by==8?v.getFloat64(o,le):v.getFloat32(o,le);
+  else if(by==1)x=v.getInt8(o)*sc;else if(by==2)x=v.getInt16(o,le)*sc;
+  else if(by==3)x=(le?(v.getInt8(o+2)<<16|v.getUint8(o+1)<<8|v.getUint8(o)):(v.getInt8(o)<<16|v.getUint8(o+1)<<8|v.getUint8(o+2)))*sc;
+  else x=v.getInt32(o,le)*sc;out[c][i]=x;o+=by}
+ return buf}
+
+
+/* ---- zip reading: lists every entry, reads one at a time ---- */
+async function listZip(file){const rd=async(o,n)=>new DataView(await file.slice(o,o+n).arrayBuffer()),td=new TextDecoder(),L=file.size;
+ const tl=Math.min(L,65557),tv=await rd(L-tl,tl);let e=tl-22;while(e>=0&&tv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('not a zip');
+ let n=tv.getUint16(e+10,true),cdS=tv.getUint32(e+12,true),cdO=tv.getUint32(e+16,true);
+ if(cdO===0xffffffff||n===0xffff){const lo=e-20;if(lo>=0&&tv.getUint32(lo,true)===0x07064b50){const z=await rd(Number(tv.getBigUint64(lo+8,true)),56);n=Number(z.getBigUint64(32,true));cdS=Number(z.getBigUint64(40,true));cdO=Number(z.getBigUint64(48,true))}}
+ const cd=await rd(cdO,cdS),u8=new Uint8Array(cd.buffer),out=[];let p=0;
+ for(let k=0;k<n&&p+46<=cd.byteLength;k++){if(cd.getUint32(p,true)!==0x02014b50)break;const fl=cd.getUint16(p+8,true),meth=cd.getUint16(p+10,true),nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true);
+  let cs=cd.getUint32(p+20,true),us=cd.getUint32(p+24,true),lo=cd.getUint32(p+42,true);const raw=u8.subarray(p+46,p+46+nl);
+  const name=(fl&0x800)?td.decode(raw):(()=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(raw)}catch(x){return String.fromCharCode(...raw)}})();
+  if(cs===0xffffffff||us===0xffffffff||lo===0xffffffff){let q=p+46+nl;const qe=q+xl;while(q+4<=qe){const id=cd.getUint16(q,true),sz=cd.getUint16(q+2,true);if(id===1){let r=q+4;if(us===0xffffffff){us=Number(cd.getBigUint64(r,true));r+=8}if(cs===0xffffffff){cs=Number(cd.getBigUint64(r,true));r+=8}if(lo===0xffffffff)lo=Number(cd.getBigUint64(r,true))}q+=4+sz}}
+  p+=46+nl+xl+cl;if(name.endsWith('/'))continue;
+  out.push({path:name,size:us,bad:meth!==0&&meth!==8?'Zip compression RICO can’t read':null,blob:async()=>{const h=await rd(lo,30),ds=lo+30+h.getUint16(26,true)+h.getUint16(28,true),b=file.slice(ds,ds+cs);
+   return meth===0?b:new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()}})}
+ return out}
+
+/* ---- zip writing (stored, no recompression: audio doesn't shrink) ---- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8,c=0xffffffff){for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return c}
+function buildZip(entries){const te=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ for(const e of entries){const nm=te.encode(e.name),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,e.crc,true);h.setUint32(18,e.size,true);h.setUint32(22,e.size,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(h.buffer,nm,e.blob);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,0x031e,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,e.crc,true);c.setUint32(20,e.size,true);c.setUint32(24,e.size,true);c.setUint16(28,nm.length,true);c.setUint32(38,0o100644<<16,true);c.setUint32(42,off,true);
+  cen.push(c.buffer,nm);off+=30+nm.length+e.size;if(off>0xfffffff0)throw new Error('big')}
+ const cs=cen.reduce((a,b)=>a+(b.byteLength),0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,entries.length,true);z.setUint16(10,entries.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+ if(entries.length>65535)throw new Error('many');
+ return new Blob([...parts,...cen,z.buffer],{type:'application/zip'})}
+
+/* ---- checking one file ---- */
+let ctx=null;const actx=sr=>new OfflineAudioContext(1,1,sr||44100);
+const decodeWith=(ab,sr)=>actx(sr).decodeAudioData(ab);
+function wavFmt(dv){if(dv.byteLength<12)return null;const t=o=>String.fromCharCode(dv.getUint8(o),dv.getUint8(o+1),dv.getUint8(o+2),dv.getUint8(o+3));
+ if(!/^(RIFF|RF64)$/.test(t(0))||t(8)!=='WAVE')return {notWav:true};let p=12,fmt=null,data=false;
+ while(p+8<=dv.byteLength){const id=t(p),sz=dv.getUint32(p+4,true);if(id==='fmt '&&p+24<=dv.byteLength){let code=dv.getUint16(p+8,true);const bits=dv.getUint16(p+22,true);if(code===0xfffe&&p+34<=dv.byteLength)code=dv.getUint16(p+32,true);fmt={code,bits,ch:dv.getUint16(p+10,true),sr:dv.getUint32(p+12,true)}}
+  if(id==='data'){data=true;break}p+=8+sz+(sz&1);if(sz===0xffffffff)break}
+ return {fmt,data}}
+function readWav(ab){const v=new DataView(ab),t=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));let p=12,f=null,ds=-1,dl=0;
+ while(p+8<=ab.byteLength){const id=t(p);let sz=v.getUint32(p+4,true);if(id==='fmt '){let code=v.getUint16(p+8,true);if(code===0xfffe)code=v.getUint16(p+32,true);f={code,ch:v.getUint16(p+10,true),sr:v.getUint32(p+12,true),bits:v.getUint16(p+22,true)}}
+  if(id==='data'){ds=p+8;dl=Math.min(sz,ab.byteLength-ds);break}p+=8+sz+(sz&1)}
+ if(!f||ds<0||!f.ch||!f.sr)return null;const by=f.bits/8,fl=f.code===3;if(!(f.code===1||fl)||![1,2,3,4,8].includes(by))return null;
+ const n=Math.floor(dl/(by*f.ch));if(!n)return null;const buf=new AudioBuffer({length:n,numberOfChannels:f.ch,sampleRate:f.sr}),cs=[];for(let c=0;c<f.ch;c++)cs.push(buf.getChannelData(c));let o=ds;
+ for(let i=0;i<n;i++)for(let c=0;c<f.ch;c++){let x;if(fl)x=by===8?v.getFloat64(o,true):v.getFloat32(o,true);else if(by===1)x=(v.getUint8(o)-128)/128;else if(by===2)x=v.getInt16(o,true)/32768;else if(by===3)x=((v.getInt8(o+2)<<16)|(v.getUint8(o+1)<<8)|v.getUint8(o))/8388608;else x=v.getInt32(o,true)/2147483648;cs[c][i]=x;o+=by}
+ return buf}
+function srcRate(u8,ext){try{if(ext==='flac'&&u8[0]===0x66&&u8[1]===0x4c)return (u8[18]<<12)|(u8[19]<<4)|(u8[20]>>4);
+ if(/opus/.test(ext))return 48000;
+ for(let i=0;i<Math.min(u8.length-20,4096);i++)if(u8[i]===1&&u8[i+1]===0x76&&u8[i+2]===0x6f&&u8[i+3]===0x72&&u8[i+4]===0x62)return u8[i+12]|(u8[i+13]<<8)|(u8[i+14]<<16)|(u8[i+15]<<24)}catch(e){}return 0}
+function toWav(buf){const ch=buf.numberOfChannels,n=buf.length,by=3,ds=n*ch*by,ab=new ArrayBuffer(44+ds),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<4;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+ds,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*ch*by,true);v.setUint16(32,ch*by,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,ds,true);
+ const cs=[];for(let c=0;c<ch;c++)cs.push(buf.getChannelData(c));let o=44;
+ for(let i=0;i<n;i++)for(let c=0;c<ch;c++){let x=Math.max(-1,Math.min(1,cs[c][i]));x=Math.round(x<0?x*8388608:x*8388607);v.setUint8(o,x&255);v.setUint8(o+1,(x>>8)&255);v.setUint8(o+2,(x>>16)&255);o+=3}
+ return new Blob([ab],{type:'audio/wav'})}
+
+async function check(path,blob,opt){
+ const ext=(path.match(/\.([^./]+)$/)||[,''])[1].toLowerCase();
+ if(blob.size>LIMIT)return {drop:'Over 150 MB'};
+ if(!blob.size)return {drop:'Empty file'};
+ const convert=async(why)=>{if(!opt.conv)return {drop:why+' (conversion is off)'};const ab=await blob.arrayBuffer(),sr=srcRate(new Uint8Array(ab,0,Math.min(ab.byteLength,8192)),ext);
+  try{const w=/^wave?$/.test(ext)?readWav(ab):null;if(w)return {conv:toWav(w),why};const b=await decodeWith(ab,sr>=8000&&sr<=192000?sr:44100);if(!b.length)throw 0;return {conv:toWav(b),why}}catch(e){return {drop:'Couldn’t read this '+ext.toUpperCase()}}};
+ if(RISKY.test(path))return convert(ext.toUpperCase()+' isn’t reliable on iPad');
+ if(ext==='wav'||ext==='wave'){const head=new DataView(await blob.slice(0,Math.min(blob.size,262144)).arrayBuffer());let r=wavFmt(head);
+  if(!r.notWav&&!(r.fmt&&r.data)&&blob.size>262144)r=wavFmt(new DataView(await blob.arrayBuffer()));
+  if(r.notWav){try{await decodeWith(await blob.arrayBuffer());return {conv:null,keep:true,note:'Not really a WAV, but plays'}}catch(e){return {drop:'Not a real WAV file'}}}
+  if(!r.fmt||!r.data)return {drop:'Broken WAV (no audio data)'};
+  const {code,bits}=r.fmt;if((code===1&&[8,16,24,32].includes(bits))||(code===3&&bits===32))return {keep:true};
+  return convert('Unusual WAV format ('+(code===3?'64-bit float':code===1?bits+'-bit':'code '+code)+')')}
+ if(/^aif/.test(ext)){const ab=await blob.arrayBuffer();try{if(readAiff(ab))return {keep:true}}catch(e){}return convert('Compressed AIFF')}
+ try{const b=await decodeWith(await blob.arrayBuffer());if(!b.length)throw 0;return {keep:true}}catch(e){return {drop:'Couldn’t read this '+ext.toUpperCase()}}
+}
+
+/* ---- gathering packs ---- */
+// pack = {name, items:[{path, size, blob:()=>Promise<Blob>, bad?}]}
+function fromFiles(files){const by=new Map();for(const f of files){const rel=f.webkitRelativePath||f.name,parts=rel.split('/'),root=parts.length>1?parts.shift():'Samples';
+  if(!by.has(root))by.set(root,[]);by.get(root).push({path:parts.join('/'),size:f.size,blob:async()=>f})}
+ return [...by].map(([name,items])=>({name,items}))}
+async function fromZip(file){let items=await listZip(file);let name=file.name.replace(/\.zip$/i,'');
+ const real=items.filter(i=>!isJunk(i.path)),roots=new Set(real.map(i=>i.path.split('/')[0]));
+ if(roots.size===1&&real.every(i=>i.path.includes('/'))){name=[...roots][0];items=items.map(i=>({...i,path:i.path.startsWith(name+'/')?i.path.slice(name.length+1):i.path}))}
+ return {name,items}}
+async function walk(entry,pre,out){if(entry.isFile){const f=await new Promise((ok,no)=>entry.file(ok,no));out.push({path:pre+entry.name,size:f.size,blob:async()=>f});return}
+ const rd=entry.createReader();let batch;do{batch=await new Promise((ok,no)=>rd.readEntries(ok,no));for(const e of batch)await walk(e,pre+entry.name+'/',out)}while(batch.length)}
+
+/* ---- processing ---- */
+const opt=()=>({conv:$('optConv').checked,unzip:$('optZip').checked});
+let packN=0;
+async function run(pack){const o=opt(),id='p'+(++packN),el=document.createElement('article');el.className='pack';el.id=id;$('packs').prepend(el);
+ el.innerHTML=`<div class="ph"><h2>${esc(pack.name)}</h2><span class="stat">Checking…</span></div><div class="bar"><i></i></div><p class="msg"></p>`;
+ const stat=el.querySelector('.stat'),bar=el.querySelector('.bar i');
+ let items=pack.items.slice();
+ // unpack nested zips
+ if(o.unzip){const nz=[];for(const it of items){if(/\.zip$/i.test(it.path)&&!isJunk(it.path)){try{let z=await listZip(await it.blob());const base=it.path.replace(/\.zip$/i,''),zr=z.filter(x=>!isJunk(x.path)),roots=new Set(zr.map(x=>x.path.split('/')[0]));if(roots.size===1&&zr.every(x=>x.path.includes('/'))){const r=[...roots][0]+'/';z=z.map(x=>({...x,path:x.path.startsWith(r)?x.path.slice(r.length):x.path}))}nz.push({path:it.path,unzipped:z.length});
+   for(const e of z)items.push({...e,path:base+'/'+e.path})}catch(e){nz.push({path:it.path,fail:1})}}}
+  items=items.filter(it=>!(/\.zip$/i.test(it.path)&&nz.some(z=>z.path===it.path&&z.unzipped!=null)));pack.unzipped=nz.filter(z=>z.unzipped!=null)}
+ const res=[],used=new Set();let i=0,t0=performance.now();
+ const total=items.length;
+ for(const it of items){i++;if(performance.now()-t0>80){bar.style.width=(i/total*100)+'%';stat.textContent=`Checking ${i} of ${total}`;await new Promise(r=>setTimeout(r));t0=performance.now()}
+  const p=it.path;let r;
+  if(isJunk(p))r={drop:'Mac or system clutter',junk:true};
+  else if(/\.zip$/i.test(p))r={drop:o.unzip?'Zip that couldn’t be opened':'Zip inside the pack (unpacking is off)'};
+  else if(!AUD.test(p))r={drop:'Not audio ('+((p.match(/\.([^./]+)$/)||[,'no extension'])[1]).toLowerCase()+')'};
+  else if(it.bad)r={drop:it.bad};
+  else{try{r=await check(p,await it.blob(),o)}catch(e){r={drop:'Couldn’t read the file'}}}
+  if(r.keep||r.conv){let out=r.conv?p.replace(/\.[^./]+$/,'.wav'):p;const key=k=>k.replace(/\.[^./]+$/,'').toLowerCase();
+   if(used.has(key(out))){const b=out.replace(/(\.[^./]+)$/,''),x=out.slice(b.length);let n=2;while(used.has(key(b+' '+n+x)))n++;out=b+' '+n+x;r.renamed=true}
+   used.add(key(out));r.out=out}
+  res.push({it,r})}
+ bar.style.width='100%';
+ // read kept files once more for checksums and build the zip
+ stat.textContent='Building zip…';const entries=[];let j=0;
+ for(const {it,r} of res){if(!r.out)continue;j++;if(j%20==0){stat.textContent=`Building zip… ${j}`;await new Promise(r=>setTimeout(r))}
+  const b=r.conv||await it.blob(),u8=new Uint8Array(await b.arrayBuffer());entries.push({name:pack.name+'/'+r.out,blob:b,size:b.size,crc:(crc32(u8)^0xffffffff)>>>0})}
+ let zip=null,err='';try{zip=entries.length?buildZip(entries):null}catch(e){err=e.message=='many'?'Over 65,535 files: split this pack into smaller folders.':'Over 4 GB: split this pack into smaller folders.'}
+ show(el,pack,res,zip,err)}
+
+function show(el,pack,res,zip,err){const kept=res.filter(x=>x.r.out),conv=kept.filter(x=>x.r.conv),drop=res.filter(x=>x.r.drop&&!x.r.junk),junk=res.filter(x=>x.r.junk).length,renamed=kept.filter(x=>x.r.renamed);
+ const reasons=new Map();drop.forEach(x=>reasons.set(x.r.drop,(reasons.get(x.r.drop)||0)+1));
+ const rows=[...reasons].sort((a,b)=>b[1]-a[1]).map(([w,n])=>({w,n}));if(conv.length)rows.unshift({w:'Converted to WAV',n:conv.length,cv:1});
+ const mx=Math.max(1,...rows.map(r=>r.n));
+ const changes=[...conv.map(x=>[x.it.path,'→ WAV · '+x.r.why]),...renamed.filter(x=>!x.r.conv).map(x=>[x.it.path,'Renamed to '+x.r.out.split('/').pop()+' (same name as another)']),...drop.filter(x=>!x.r.junk).map(x=>[x.it.path,x.r.drop])];
+ const fname=pack.name.replace(/[\\/:*?"<>|]/g,'-')+' - for RICO.zip';
+ el.innerHTML=`<div class="ph"><h2>${esc(pack.name)}</h2>${zip?`<button class="btn k" data-dl>Download zip</button>`:''}</div>
+ <div class="big"><div class="ok"><b>${kept.length.toLocaleString()}</b><span>Samples ready</span></div><div><b>${zip?MB(zip.size):'0 KB'}</b><span>Zip size</span></div><div><b>${drop.length.toLocaleString()}</b><span>Removed</span></div>${pack.unzipped&&pack.unzipped.length?`<div><b>${pack.unzipped.length}</b><span>Inner zips unpacked</span></div>`:''}</div>
+ ${rows.length?`<div class="why">${rows.map(r=>`<div class="${r.cv?'cv':''}"><span>${esc(r.w)}</span><span class="t"><i style="width:${(r.n/mx*100).toFixed(1)}%"></i></span><em>${r.n}</em></div>`).join('')}</div>`:''}
+ ${changes.length?`<details><summary>See every change (${changes.length})</summary><div class="list">${changes.slice(0,2000).map(([p,w])=>`<div><span>${esc(p)}</span><span>${esc(w)}</span></div>`).join('')}</div></details>`:''}
+ ${junk?`<p class="stat">Also cleared ${junk.toLocaleString()} hidden Mac file${junk>1?'s':''} (.DS_Store, __MACOSX).</p>`:''}
+ <p class="msg">${err?esc(err):kept.length?'':'Nothing playable in here.'}</p>`;
+ el._rows=changes;
+ const b=el.querySelector('[data-dl]');if(b)b.onclick=async()=>{const m=el.querySelector('.msg');
+  if(!dl){m.textContent='Downloads aren’t available in this view. Open RICO Pack Prep in claude.ai on your Mac.';return}
+  b.disabled=true;try{await dl.save({filename:fname,data:zip});m.textContent='Saved '+fname+'. AirDrop it to the iPad, then in RICO: Samples → Import zip.'}
+  catch(e){m.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn’t save the zip ('+(e&&e.code||'error')+').'}b.disabled=false}}
+
+let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
+addEventListener('claude:export',e=>e.detail.setRows('#packs',[...document.querySelectorAll('.pack')].flatMap(p=>(p._rows||[]).map(([f,w])=>({Pack:p.querySelector('h2').textContent,File:f,Change:w})))));
+
+/* ---- inputs ---- */
+let queue=Promise.resolve();const go=packs=>packs.forEach(p=>queue=queue.then(()=>run(p)).catch(()=>{}));
+$('pickDir').onclick=()=>$('dirIn').click();$('pickZip').onclick=()=>$('zipIn').click();
+$('dirIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)go(fromFiles(f))};
+$('zipIn').onchange=async e=>{const f=[...e.target.files];e.target.value='';for(const z of f){try{go([await fromZip(z)])}catch(x){badPack(z.name)}}};
+function badPack(n){const el=document.createElement('article');el.className='pack';el.innerHTML=`<div class="ph"><h2>${esc(n)}</h2></div><p class="msg">That isn’t a zip RICO Pack Prep can open.</p>`;$('packs').prepend(el)}
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();if(t=='dragleave'&&dz.contains(e.relatedTarget))return;dz.classList.remove('over')}));
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{if(!dz.contains(e.target))e.preventDefault()});
+dz.addEventListener('drop',async e=>{const its=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),loose=[];
+ for(const en of its){if(en.isDirectory){const out=[];await walk(en,'',out);go([{name:en.name,items:out.map(x=>({...x,path:x.path.slice(en.name.length+1)}))}])}
+  else{const f=await new Promise(ok=>en.file(ok));if(/\.zip$/i.test(f.name)){try{go([await fromZip(f)])}catch(x){badPack(f.name)}}else loose.push({path:f.name,size:f.size,blob:async()=>f})}}
+ if(loose.length)go([{name:'Samples',items:loose}])});
+}
+
+</script>
+</body>
+</html>
