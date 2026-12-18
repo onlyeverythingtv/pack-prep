@@ -1,4 +1,4 @@
-RICO PACK PREP - MAC APP
+RICO.ZIP - MAC APP
 
 1. PUT IT ON GITHUB (same as you did for RICO)
    - On github.com make a new repository called  pack-prep  (Public).
@@ -9,7 +9,7 @@ RICO PACK PREP - MAC APP
 
 2. MAKE IT A MAC APP
    - Open that link in Safari on your Mac.
-   - File > Add to Dock. Name it Pack Prep.
+   - File > Add to Dock. Name it rico.zip.
    - It now opens from the Dock and Launchpad like any app, with the purple zip
      icon, and works offline.
 

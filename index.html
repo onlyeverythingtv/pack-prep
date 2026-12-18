@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RICO Pack Prep</title>
+<title>rico.zip</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="1024x1024" href="icon-1024.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#9d76f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pack Prep">
+<meta name="apple-mobile-web-app-title" content="rico.zip">
 <style>@font-face{font-family:'Space Mono';src:url(SpaceMono-Regular.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}</style>
 <style>
 :root{color-scheme:light;--bg:#9d76f8;--panel:#b195fa;--ink:#0a0a0a;--mute:#2b1a5c;--line:#7e57e0;--acc:#fff;--screen:#0a0a0a}
@@ -247,7 +248,7 @@ let queue=Promise.resolve();const go=packs=>packs.forEach(p=>queue=queue.then(()
 $('pickDir').onclick=()=>$('dirIn').click();$('pickZip').onclick=()=>$('zipIn').click();
 $('dirIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)go(fromFiles(f))};
 $('zipIn').onchange=async e=>{const f=[...e.target.files];e.target.value='';for(const z of f){try{go([await fromZip(z)])}catch(x){badPack(z.name)}}};
-function badPack(n){const el=document.createElement('article');el.className='pack';el.innerHTML=`<div class="ph"><h2>${esc(n)}</h2></div><p class="msg">That isn’t a zip RICO Pack Prep can open.</p>`;$('packs').prepend(el)}
+function badPack(n){const el=document.createElement('article');el.className='pack';el.innerHTML=`<div class="ph"><h2>${esc(n)}</h2></div><p class="msg">That isn’t a zip rico.zip can open.</p>`;$('packs').prepend(el)}
 const dz=$('drop');
 ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();if(t=='dragleave'&&dz.contains(e.relatedTarget))return;dz.classList.remove('over')}));

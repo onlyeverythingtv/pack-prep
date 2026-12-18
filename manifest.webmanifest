@@ -1,6 +1,6 @@
 {
- "name": "RICO Pack Prep",
- "short_name": "Pack Prep",
+ "name": "rico.zip",
+ "short_name": "rico.zip",
  "description": "Cleans sample packs for RICO on the iPad and zips them up.",
  "start_url": "./",
  "scope": "./",
